@@ -50,7 +50,7 @@ final class Walkthrough: XCTestCase {
         tap("Place order")
         sleep(1)
         shot("7-only-bread")
-        add("main", "katsu", "egg", "ham", "turkey", "bacon")
+        add("main", "katsu", "fried egg", "ham", "turkey", "bacon")
         add("veg", "avocado", "tomato", "lettuce")
         tap("cucumber")
         XCTAssertFalse(app.buttons["cucumber"].firstMatch.isSelected)

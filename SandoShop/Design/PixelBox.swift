@@ -67,8 +67,10 @@ struct CornerBrackets: View {
     }
 }
 
-/// A chunky key: lit on top, thick shade below, sinks one pixel when pressed.
+/// A chunky key: lit on top, thick shade below, sinks one pixel when pressed, fades when disabled.
 struct PixelButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
     var fill = Color.orange
     var light = Color.orangeLight
     var shade = Color.orangeDark
@@ -86,6 +88,7 @@ struct PixelButtonStyle: ButtonStyle {
                     notch: 2
                 )
             }
+            .opacity(isEnabled ? 1 : 0.35)
             .contentShape(Rectangle())
     }
 }

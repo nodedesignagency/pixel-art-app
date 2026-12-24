@@ -42,10 +42,12 @@ struct MenuPanel: View {
         .disabled(model.isServed)
     }
 
+    private var boardHeight: CGFloat { layout.cardHeight * 2 + 21.px }
+
     private var board: some View {
         Group {
             if case .served(let ticket) = model.phase {
-                Receipt(sandwich: model.sandwich, ticket: ticket)
+                Receipt(sandwich: model.sandwich, ticket: ticket, height: boardHeight - 6.px)
                     .padding(.horizontal, 14.px)
                     .padding(.vertical, 3.px)
             } else {
@@ -65,7 +67,7 @@ struct MenuPanel: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: layout.cardHeight * 2 + 21.px, alignment: .top)
+        .frame(height: boardHeight, alignment: .top)
         .background { PixelBox(fill: .parchment, shade: .parchmentShade, shadeHeight: 2) }
     }
 

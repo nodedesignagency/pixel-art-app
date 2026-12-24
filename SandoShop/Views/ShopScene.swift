@@ -34,7 +34,7 @@ struct ShopScene: View {
                 Sprite("board", 116, 72).at(82, 151)
                 SandwichStack(sandwich: model.sandwich, isServed: model.isServed, tosses: model.tosses)
                     .at(82, 120)
-                SpeechBubble(speech: model.speech, staysUp: model.isServed)
+                SpeechBubble(speech: model.speech, staysUp: model.isServed || model.speech.id == 0)
                     .at(88, speechRow)
             }
             .at(0, Self.loft)
@@ -54,6 +54,7 @@ struct ShopScene: View {
 }
 
 /// Pixel balloon that pops up when the shopkeeper talks, then gets out of the way.
+/// The greeting and the farewell wait for the customer.
 private struct SpeechBubble: View {
     let speech: ShopModel.Speech
     let staysUp: Bool
@@ -74,7 +75,7 @@ private struct SpeechBubble: View {
             .task(id: speech) {
                 isUp = true
                 guard !staysUp else { return }
-                try? await Task.sleep(for: .seconds(speech.id == 0 ? 6 : 2.4))
+                try? await Task.sleep(for: .seconds(2.4))
                 guard !Task.isCancelled else { return }
                 isUp = false
             }

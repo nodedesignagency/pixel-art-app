@@ -10,7 +10,7 @@ struct OrderBar: View {
             Button { model.clear() } label: { Sprite("trash", 11, 11) }
                 .buttonStyle(PixelButtonStyle(fill: .olive, light: .parchmentShade, shade: .oliveDark))
                 .frame(width: 24.px)
-                .disabled(model.isServed)
+                .disabled(model.isServed || model.sandwich.fillings.isEmpty)
                 .accessibilityLabel("Clear the sandwich")
             if model.isServed {
                 Button { model.startOver() } label: {
@@ -58,6 +58,13 @@ struct OrderBar: View {
 struct Receipt: View {
     let sandwich: Sandwich
     let ticket: Int
+    /// Room for the paper. Spare length goes to airier lines first, then a sign-off.
+    let height: CGFloat
+
+    private var lines: Int { sandwich.items.count + 1 }
+    private var spare: CGFloat { height - 24.px - CGFloat(lines) * 8.px }
+    private var lineHeight: CGFloat { spare >= CGFloat(lines) * 2.px ? 10.px : 8.px }
+    private var hasFooter: Bool { height - 24.px - CGFloat(lines) * lineHeight >= 26.px }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -70,6 +77,11 @@ struct Receipt: View {
             dashes
             row("TOTAL", sandwich.price.asPrice)
             Spacer(minLength: 0)
+            if hasFooter {
+                Barcode()
+                PixelText("THANK YOU, COME AGAIN!")
+                    .padding(.bottom, 6.px)
+            }
         }
         .foregroundStyle(Color.ink)
         .padding(.horizontal, 8.px)
@@ -85,7 +97,7 @@ struct Receipt: View {
             Spacer(minLength: 0)
             PixelText(price)
         }
-        .frame(height: 8.px)
+        .frame(height: lineHeight)
     }
 
     private var dashes: some View {
@@ -95,6 +107,21 @@ struct Receipt: View {
             }
         }
         .frame(height: 3.px)
+    }
+}
+
+private struct Barcode: View {
+    private static let bars = [1, 1, 2, 1, 1, 3, 1, 2, 2, 1, 1, 1, 3, 1, 1, 2, 1, 1, 2, 3, 1, 1, 1, 2, 1, 2, 1, 1, 3, 1, 1]
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(Self.bars.indices, id: \.self) { index in
+                (index.isMultiple(of: 2) ? Color.ink : Color.clear)
+                    .frame(width: Self.bars[index].px)
+            }
+        }
+        .frame(height: 9.px)
+        .accessibilityHidden(true)
     }
 }
 
