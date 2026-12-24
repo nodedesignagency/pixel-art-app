@@ -4,7 +4,7 @@ import SwiftUI
 struct OptionCard: View {
     let item: Ingredient
     let isOn: Bool
-    let action: () -> Void
+    let action: @MainActor () -> Void
 
     var body: some View {
         Button(action: action) { EmptyView() }

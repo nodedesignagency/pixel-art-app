@@ -89,7 +89,7 @@ struct MenuPanel: View {
 private struct TabButton: View {
     let category: Ingredient.Category
     let isOpen: Bool
-    let action: () -> Void
+    let action: @MainActor () -> Void
 
     var body: some View {
         Button(action: action) {
