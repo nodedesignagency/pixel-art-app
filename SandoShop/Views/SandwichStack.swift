@@ -7,9 +7,12 @@ struct SandwichStack: View {
     let tosses: Int
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Crumb frame showing right now, if something just landed.
+    @State private var puff: Int?
 
     private struct Layer: Identifiable, Equatable {
         let id: String
+        let order: Int
         let lift: Int
     }
 
@@ -17,64 +20,61 @@ struct SandwichStack: View {
         var lift = 0
         var result: [Layer] = []
         for item in sandwich.items {
-            result.append(Layer(id: item.id, lift: lift))
+            result.append(Layer(id: item.id, order: result.count, lift: lift))
             lift += item.height
         }
         if isServed {
-            result.append(Layer(id: "top_\(sandwich.bread.id)", lift: lift))
+            result.append(Layer(id: "top_\(sandwich.bread.id)", order: result.count, lift: lift))
         }
         return result
     }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            ForEach(Array(layers.enumerated()), id: \.element.id) { index, layer in
+            pile
+            if let puff {
+                Sprite("crumbs_\(puff)", 120, 20)
+                    .at(-4, 56 - topLift)
+            }
+        }
+        .task(id: tosses) { await land() }
+        .accessibilityElement()
+        .accessibilityLabel("Your sandwich")
+        .accessibilityValue(sandwich.items.map(\.name).joined(separator: ", ").lowercased())
+    }
+
+    private var pile: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(layers) { layer in
                 Sprite("layer_\(layer.id)", 112, 96)
                     .modifier(Lift(points: -layer.lift.px))
                     .transition(toss)
-                    .zIndex(Double(index))
+                    .zIndex(Double(layer.order))
             }
             if isServed {
                 Sprite("pick", 16, 30)
                     .at(48, 27 - sandwich.height)
-                    .transition(.asymmetric(
-                        insertion: .offset(y: -40.px).combined(with: .opacity)
-                            .animation(.easeIn(duration: 0.16).delay(0.55)),
-                        removal: .identity
-                    ))
+                    .transition(pickDrop)
                     .zIndex(100)
             }
         }
         .animation(.linear(duration: Toss.duration), value: layers)
-        .keyframeAnimator(initialValue: Impact(), trigger: tosses) { stack, impact in
-            stack
-                .offset(y: PixelGrid.snap(impact.sink))
-                .overlay(alignment: .topLeading) {
-                    if impact.puff > 0 {
-                        Sprite("crumbs_\(Int(impact.puff) - 1)", 120, 20)
-                            .at(-4, 56 - topLift)
-                    }
-                }
-        } keyframes: { _ in
-            KeyframeTrack(\.sink) {
-                LinearKeyframe(0, duration: Toss.duration)
-                LinearKeyframe(2.px, duration: 0.05)
-                LinearKeyframe(0, duration: 0.10)
-            }
-            KeyframeTrack(\.puff) {
-                LinearKeyframe(0, duration: Toss.duration)
-                MoveKeyframe(1)
-                LinearKeyframe(1, duration: 0.07)
-                MoveKeyframe(2)
-                LinearKeyframe(2, duration: 0.07)
-                MoveKeyframe(3)
-                LinearKeyframe(3, duration: 0.07)
-                MoveKeyframe(0)
-            }
+        // The pile sinks a pixel on the frame something hits it.
+        .offset(y: puff == 0 ? 1.px : 0)
+    }
+
+    /// Waits for the lob to finish, then plays the three crumb frames.
+    private func land() async {
+        puff = nil
+        guard tosses > 0 else { return }
+        try? await Task.sleep(for: .seconds(Toss.duration))
+        for frame in 0..<3 {
+            guard !Task.isCancelled else { return }
+            puff = frame
+            try? await Task.sleep(for: .milliseconds(70))
         }
-        .accessibilityElement()
-        .accessibilityLabel("Your sandwich")
-        .accessibilityValue(sandwich.items.map(\.name).joined(separator: ", ").lowercased())
+        guard !Task.isCancelled else { return }
+        puff = nil
     }
 
     private var topLift: Int { layers.last?.lift ?? 0 }
@@ -83,10 +83,12 @@ struct SandwichStack: View {
         reduceMotion ? .opacity : AnyTransition(Toss())
     }
 
-    /// What happens to the pile when something lands on it.
-    private struct Impact {
-        var sink: CGFloat = 0
-        var puff: Double = 0
+    private var pickDrop: AnyTransition {
+        let drop = AnyTransition.offset(y: -40.px).combined(with: .opacity)
+        return .asymmetric(
+            insertion: drop.animation(.easeIn(duration: 0.16).delay(0.55)),
+            removal: .identity
+        )
     }
 }
 
@@ -111,10 +113,11 @@ private struct Lob: ViewModifier, Animatable {
     }
 
     func body(content: Content) -> some View {
-        let left = 1 - progress
-        let rise = 44 * left + 120 * progress * left
+        let done = CGFloat(progress)
+        let left: CGFloat = 1 - done
+        let rise: CGFloat = 44.px * left + 120.px * done * left
         content
-            .offset(x: PixelGrid.snap(-30.px * left), y: PixelGrid.snap(-CGFloat(rise) * PixelGrid.unit))
+            .offset(x: PixelGrid.snap(-30.px * left), y: PixelGrid.snap(-rise))
             .opacity(progress < 0.06 ? 0 : 1)
     }
 }
