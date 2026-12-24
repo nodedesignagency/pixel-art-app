@@ -1,0 +1,13 @@
+{
+  "images": [
+    {
+      "filename": "chef_arm_left_rest.png",
+      "idiom": "universal",
+      "scale": "1x"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}
