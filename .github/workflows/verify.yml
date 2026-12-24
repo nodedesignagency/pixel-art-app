@@ -12,7 +12,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version && xcodebuild -list -project SandoShop.xcodeproj
-      - run: set -o pipefail; xcodebuild -project SandoShop.xcodeproj -scheme SandoShop -configuration Release -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | grep -E "error|warning|BUILD" | grep -v "Metadata extraction"
+      - run: |
+          set -o pipefail; xcodebuild -project SandoShop.xcodeproj -scheme SandoShop -configuration Release -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | grep -E "error|warning|BUILD" | grep -v "Metadata extraction"
   walkthrough:
     runs-on: macos-latest
     timeout-minutes: 25
@@ -30,7 +31,8 @@ jobs:
           echo "UDID=$UDID" >> $GITHUB_ENV; echo "$RT $UDID"
           mkdir -p /tmp/shots; xcrun simctl boot $UDID
       - name: Build
-        run: set -o pipefail; cd .github/verify && xcodebuild -project Verify.xcodeproj -scheme VerifyUI -destination "id=$UDID" -derivedDataPath /tmp/dd build-for-testing | grep -E "error|warning: |BUILD|TEST" | sort -u
+        run: |
+          set -o pipefail; cd .github/verify && xcodebuild -project Verify.xcodeproj -scheme VerifyUI -destination "id=$UDID" -derivedDataPath /tmp/dd build-for-testing | grep -E "error:|warning:|BUILD|TEST" | sort -u
       - name: Walk through
         run: |
           set -o pipefail
