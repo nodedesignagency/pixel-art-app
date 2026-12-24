@@ -10,7 +10,7 @@ struct Ingredient: Identifiable, Hashable, Sendable {
     let calories: Int
     /// How many art pixels it raises whatever is stacked on top of it.
     let height: Int
-    /// What the shopkeeper says when it goes on.
+    /// What the shopkeeper says when it goes on. Keep it under 22 letters or so to fit the bubble.
     let quip: String
 
     enum Category: String, CaseIterable, Identifiable, Sendable {

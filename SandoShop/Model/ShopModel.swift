@@ -36,7 +36,7 @@ final class ShopModel {
             say("NO \(item.name), GOT IT.")
         case .full:
             refusals += 1
-            say("ANY TALLER AND IT TIPS OVER!")
+            say("ANY TALLER AND IT TIPS!")
         case .unchanged:
             break
         }
@@ -53,7 +53,7 @@ final class ShopModel {
         guard !isServed else { return }
         guard !sandwich.fillings.isEmpty else {
             refusals += 1
-            say("JUST BREAD? ADD SOMETHING!")
+            say("JUST BREAD? ADD MORE!")
             return
         }
         ticketsServed += 1
