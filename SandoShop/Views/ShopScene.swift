@@ -3,11 +3,20 @@ import SwiftUI
 /// The shop itself. Positions are art pixels measured on `shop.png`.
 struct ShopScene: View {
     let model: ShopModel
+    /// Visible height of the shop, and how much of its top is under the status bar.
+    let height: CGFloat
+    let topInset: CGFloat
 
     /// Rows of ceiling above the wall, only seen on tall phones.
     private static let loft = 44
     /// Rows of `shop.png` kept; the menu panel covers the rest of the counter front.
-    private static let visibleRows = loft + 226
+    private static let counterEdge = 226
+
+    /// Beside the shopkeeper's hat, or lower when a short screen crops the top of the shop.
+    private var speechRow: Int {
+        let firstClearRow = Self.counterEdge - Int((height - topInset) / PixelGrid.unit)
+        return max(66, firstClearRow + 2)
+    }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -26,11 +35,11 @@ struct ShopScene: View {
                 SandwichStack(sandwich: model.sandwich, isServed: model.isServed, tosses: model.tosses)
                     .at(82, 120)
                 SpeechBubble(speech: model.speech, staysUp: model.isServed)
-                    .at(88, 66)
+                    .at(88, speechRow)
             }
             .at(0, Self.loft)
         }
-        .frame(width: 224.px, height: Self.visibleRows.px, alignment: .topLeading)
+        .frame(width: 224.px, height: (Self.loft + Self.counterEdge).px, alignment: .topLeading)
         .clipped()
         .accessibilityElement(children: .contain)
     }

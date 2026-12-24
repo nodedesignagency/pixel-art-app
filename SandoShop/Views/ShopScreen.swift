@@ -8,7 +8,7 @@ struct ShopScreen: View {
         GeometryReader { proxy in
             let layout = ScreenLayout(proxy: proxy)
             VStack(spacing: 0) {
-                ShopScene(model: model)
+                ShopScene(model: model, height: layout.sceneHeight, topInset: proxy.safeAreaInsets.top)
                     .frame(width: layout.size.width, height: layout.sceneHeight, alignment: .bottom)
                     .clipped()
                 MenuPanel(model: model, layout: layout)
@@ -44,7 +44,7 @@ struct ScreenLayout {
         )
         bottomInset = max(PixelGrid.snap(insets.bottom - 1.px), 3.px)
         let spare = size.height - insets.top - Self.shop - Self.chrome - bottomInset
-        cardHeight = PixelGrid.snap(min(max(spare / 2, 46.px), 62.px))
+        cardHeight = PixelGrid.snap(min(max(spare / 2, 46.px), 66.px))
     }
 
     var panelHeight: CGFloat { Self.chrome + bottomInset + cardHeight * 2 }
