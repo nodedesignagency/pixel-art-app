@@ -105,7 +105,7 @@ private struct Toss: Transition {
 private struct Lob: ViewModifier, Animatable {
     var progress: Double
 
-    var animatableData: Double {
+    nonisolated var animatableData: Double {
         get { progress }
         set { progress = newValue }
     }
@@ -123,7 +123,7 @@ private struct Lob: ViewModifier, Animatable {
 private struct Lift: ViewModifier, Animatable {
     var points: CGFloat
 
-    var animatableData: CGFloat {
+    nonisolated var animatableData: CGFloat {
         get { points }
         set { points = newValue }
     }
