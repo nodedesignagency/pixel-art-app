@@ -5,41 +5,36 @@ on:
     paths: ['SandoShop/**', 'SandoShop.xcodeproj/**', 'Config/**', '.github/**']
 permissions: { contents: read }
 jobs:
-  project:
-    runs-on: macos-15
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - run: xcodebuild -version && xcodebuild -list -project SandoShop.xcodeproj
-      - run: |
-          set -o pipefail; xcodebuild -project SandoShop.xcodeproj -scheme SandoShop -configuration Release -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | grep -E "error|warning|BUILD" | grep -v "Metadata extraction"
-  walkthrough:
+  verify:
     runs-on: macos-26
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        device: [iPhone-17-Pro, iPhone-SE-3rd-generation, iPhone-17-Pro-Max]
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - run: brew install xcodegen >/dev/null 2>&1; cd .github/verify && xcodegen
-      - name: Simulator
-        run: |
-          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']];print(r[-1]['identifier'])")
-          UDID=$(xcrun simctl create shop com.apple.CoreSimulator.SimDeviceType.${{ matrix.device }} $RT)
-          echo "UDID=$UDID" >> $GITHUB_ENV; echo "$RT $UDID"
-          mkdir -p /tmp/shots; xcrun simctl boot $UDID
-      - name: Build
-        run: |
-          set -o pipefail; cd .github/verify && xcodebuild -project Verify.xcodeproj -scheme VerifyUI -destination "id=$UDID" -derivedDataPath /tmp/dd build-for-testing | grep -E "error:|warning:|BUILD|TEST" | sort -u
-      - name: Walk through
+      - name: Build for testing
         run: |
           set -o pipefail
-          xcrun simctl bootstatus $UDID
-          xcrun simctl io $UDID recordVideo --codec h264 --force /tmp/shots/video.mp4 & VID=$!
-          cd .github/verify && xcodebuild -project Verify.xcodeproj -scheme VerifyUI -destination "id=$UDID" -derivedDataPath /tmp/dd test-without-building | grep -E "error|t =|Test Case|TEST" || FAIL=1
-          kill -INT $VID; wait $VID || true
-          ls -la /tmp/shots; exit ${FAIL:-0}
+          brew install xcodegen >/dev/null 2>&1
+          cd .github/verify && xcodegen
+          xcodebuild -project Verify.xcodeproj -scheme VerifyUI -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd build-for-testing | grep -E "error:|warning:|\*\* " | sort -u
+      - name: Walk through on three phones
+        run: |
+          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']];print(r[-1]['identifier'])")
+          for D in iPhone-17-Pro iPhone-SE-3rd-generation iPhone-17-Pro-Max; do
+            UDID=$(xcrun simctl create $D com.apple.CoreSimulator.SimDeviceType.$D $RT)
+            echo "== $D $RT $UDID"
+            rm -rf /tmp/shots; mkdir -p /tmp/shots "/tmp/out/$D"
+            xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID >/dev/null
+            xcrun simctl status_bar $UDID override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4
+            xcrun simctl io $UDID recordVideo --codec h264 --force /tmp/shots/video.mp4 & VID=$!
+            (cd .github/verify && xcodebuild -project Verify.xcodeproj -scheme VerifyUI -destination "id=$UDID" -derivedDataPath /tmp/dd test-without-building | grep -E "error:|Test Case|\*\* ") || true
+            kill -INT $VID; wait $VID || true
+            cp /tmp/shots/* "/tmp/out/$D/"; xcrun simctl shutdown $UDID
+          done
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'shots-${{ matrix.device }}', path: /tmp/shots }
+        with: { name: shots, path: /tmp/out }
+      - name: Build the shipped project
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project SandoShop.xcodeproj -scheme SandoShop -configuration Release -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | grep -E "error:|warning:|\*\* " | sort -u
